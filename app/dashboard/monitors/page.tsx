@@ -24,6 +24,19 @@ import type {
   MonitorType,
 } from "@/components/monitor-types";
 
+// Lower-priority columns drop out on narrower screens so Status, Name and
+// Actions always fit; anything left over scrolls inside the card.
+const COLUMNS: { label: string; className: string }[] = [
+  { label: "Status", className: "" },
+  { label: "Name", className: "" },
+  { label: "Type", className: "hidden md:table-cell" },
+  { label: "Target", className: "hidden sm:table-cell" },
+  { label: "Interval", className: "hidden lg:table-cell" },
+  { label: "Response", className: "hidden md:table-cell" },
+  { label: "Last Check", className: "hidden lg:table-cell" },
+  { label: "Actions", className: "" },
+];
+
 function formatDateTime(dt: string | null): string {
   if (!dt) return "Never";
   return new Date(dt + (dt.endsWith("Z") ? "" : "Z")).toLocaleString("en-US", {
@@ -208,8 +221,8 @@ export default function MonitorsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex justify-between items-start">
-        <div>
+      <div className="flex flex-wrap justify-between items-start gap-3">
+        <div className="min-w-0">
           <h1 className="text-[22px] font-bold mb-1">Monitors</h1>
           <p className="text-[13px] text-(--text-muted)">
             Watch your websites, APIs, and services for downtime
@@ -217,7 +230,7 @@ export default function MonitorsPage() {
         </div>
         <button
           onClick={() => setShowFormFor("new")}
-          className="flex items-center gap-1.5 bg-(--accent-glow) border-none rounded-md py-2.25 px-4 text-[13px] font-semibold text-white cursor-pointer"
+          className="flex items-center gap-1.5 bg-(--accent-glow) border-none rounded-md py-2.25 px-4 text-[13px] font-semibold text-white cursor-pointer whitespace-nowrap shrink-0"
         >
           <Plus size={15} />
           New Monitor
@@ -237,7 +250,7 @@ export default function MonitorsPage() {
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-5 items-start">
-        <div className="bg-(--bg-card) border border-(--border) rounded-[10px] overflow-hidden">
+        <div className="min-w-0 bg-(--bg-card) border border-(--border) rounded-[10px] overflow-hidden">
           {loading ? (
             <div className="p-10 text-center text-(--text-dim) text-[14px]">
               Loading…
@@ -251,123 +264,122 @@ export default function MonitorsPage() {
               </div>
             </div>
           ) : (
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="bg-(--bg-surface) border-b border-(--border)">
-                  {[
-                    "Status",
-                    "Name",
-                    "Type",
-                    "Target",
-                    "Interval",
-                    "Response",
-                    "Last Check",
-                    "Actions",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      className="px-3.5 py-2.5 text-left text-[11px] font-semibold text-(--text-dim) uppercase tracking-[0.5px] whitespace-nowrap"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {monitors.map((monitor, i) => {
-                  const Icon = TYPE_ICON[monitor.type];
-                  return (
-                    <tr
-                      key={monitor.id}
-                      className={`${i < monitors.length - 1 ? "border-b border-(--border)" : ""} ${monitor.is_active ? "opacity-100" : "opacity-50"}`}
-                    >
-                      <td className="px-3.5 py-3">
-                        <StatusPill status={monitor.status} />
-                      </td>
-                      <td className="px-3.5 py-3 text-[13px] font-semibold text-foreground">
-                        <Link
-                          href={`/dashboard/monitors/${monitor.id}`}
-                          className="no-underline text-foreground hover:text-(--accent)"
-                        >
-                          {monitor.name}
-                        </Link>
-                      </td>
-                      <td className="px-3.5 py-3">
-                        <span className="inline-flex items-center gap-1.5 text-[12px] text-(--text-muted)">
-                          <Icon size={13} />
-                          {TYPE_LABEL[monitor.type]}
-                        </span>
-                      </td>
-                      <td className="px-3.5 py-3 text-[12px] text-(--text-muted) max-w-55 truncate">
-                        {monitor.target}
-                        {monitor.port ? `:${monitor.port}` : ""}
-                      </td>
-                      <td className="px-3.5 py-3 text-[12px] text-(--text-muted) whitespace-nowrap">
-                        {monitor.interval_seconds}s
-                      </td>
-                      <td className="px-3.5 py-3 text-[12px] text-(--text-muted) [font-variant-numeric:tabular-nums]">
-                        {monitor.last_response_time_ms != null
-                          ? `${monitor.last_response_time_ms}ms`
-                          : "-"}
-                      </td>
-                      <td className="px-3.5 py-3 text-[11px] text-(--text-dim) font-mono whitespace-nowrap">
-                        {formatDateTime(monitor.last_check_at)}
-                      </td>
-                      <td className="px-3.5 py-3">
-                        <div className="flex gap-1.5">
-                          <button
-                            onClick={() => handleRunNow(monitor)}
-                            disabled={runningId === monitor.id}
-                            title="Run check now"
-                            className="bg-transparent border border-(--border) rounded-[5px] px-2 py-1 text-(--text-muted) cursor-pointer flex items-center"
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-(--bg-surface) border-b border-(--border)">
+                    {COLUMNS.map(({ label, className }) => (
+                      <th
+                        key={label}
+                        className={`px-3.5 py-2.5 text-left text-[11px] font-semibold text-(--text-dim) uppercase tracking-[0.5px] whitespace-nowrap ${className}`}
+                      >
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {monitors.map((monitor, i) => {
+                    const Icon = TYPE_ICON[monitor.type];
+                    return (
+                      <tr
+                        key={monitor.id}
+                        className={`${i < monitors.length - 1 ? "border-b border-(--border)" : ""} ${monitor.is_active ? "opacity-100" : "opacity-50"}`}
+                      >
+                        <td className="px-3.5 py-3">
+                          <StatusPill status={monitor.status} />
+                        </td>
+                        <td className="px-3.5 py-3 text-[13px] font-semibold text-foreground">
+                          <Link
+                            href={`/dashboard/monitors/${monitor.id}`}
+                            className="no-underline text-foreground hover:text-(--accent) block max-w-45 truncate"
+                            title={monitor.name}
                           >
-                            <RefreshCw
-                              size={13}
-                              className={
-                                runningId === monitor.id ? "animate-spin" : ""
-                              }
-                            />
-                          </button>
-                          <button
-                            onClick={() => handleToggleActive(monitor)}
-                            title={monitor.is_active ? "Pause" : "Resume"}
-                            className="bg-transparent border border-(--border) rounded-[5px] px-2 py-1 text-(--text-muted) cursor-pointer flex items-center"
+                            {monitor.name}
+                          </Link>
+                        </td>
+                        <td className="px-3.5 py-3 hidden md:table-cell">
+                          <span className="inline-flex items-center gap-1.5 text-[12px] text-(--text-muted) whitespace-nowrap">
+                            <Icon size={13} />
+                            {TYPE_LABEL[monitor.type]}
+                          </span>
+                        </td>
+                        <td className="px-3.5 py-3 text-[12px] text-(--text-muted) hidden sm:table-cell">
+                          <span
+                            className="block max-w-55 truncate"
+                            title={`${monitor.target}${monitor.port ? `:${monitor.port}` : ""}`}
                           >
-                            {monitor.is_active ? (
-                              <Pause size={13} />
-                            ) : (
-                              <Play size={13} />
-                            )}
-                          </button>
-                          <button
-                            onClick={() => handleDuplicate(monitor)}
-                            disabled={duplicatingId === monitor.id}
-                            title="Duplicate"
-                            className="bg-transparent border border-(--border) rounded-[5px] px-2 py-1 text-(--text-muted) cursor-pointer flex items-center"
-                          >
-                            <Copy size={13} />
-                          </button>
-                          <button
-                            onClick={() => setShowFormFor(monitor)}
-                            title="Edit"
-                            className="bg-transparent border border-(--border) rounded-[5px] px-2 py-1 text-(--text-muted) cursor-pointer flex items-center"
-                          >
-                            <Pencil size={13} />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(monitor)}
-                            title="Delete"
-                            className="bg-transparent border border-(--border) rounded-[5px] px-2 py-1 text-(--error) cursor-pointer flex items-center"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                            {monitor.target}
+                            {monitor.port ? `:${monitor.port}` : ""}
+                          </span>
+                        </td>
+                        <td className="px-3.5 py-3 text-[12px] text-(--text-muted) whitespace-nowrap hidden lg:table-cell">
+                          {monitor.interval_seconds}s
+                        </td>
+                        <td className="px-3.5 py-3 text-[12px] text-(--text-muted) whitespace-nowrap [font-variant-numeric:tabular-nums] hidden md:table-cell">
+                          {monitor.last_response_time_ms != null
+                            ? `${monitor.last_response_time_ms}ms`
+                            : "-"}
+                        </td>
+                        <td className="px-3.5 py-3 text-[11px] text-(--text-dim) font-mono whitespace-nowrap hidden lg:table-cell">
+                          {formatDateTime(monitor.last_check_at)}
+                        </td>
+                        <td className="px-3.5 py-3">
+                          <div className="flex flex-nowrap gap-1.5">
+                            <button
+                              onClick={() => handleRunNow(monitor)}
+                              disabled={runningId === monitor.id}
+                              title="Run check now"
+                              className="bg-transparent border border-(--border) rounded-[5px] px-2 py-1 text-(--text-muted) cursor-pointer flex items-center"
+                            >
+                              <RefreshCw
+                                size={13}
+                                className={
+                                  runningId === monitor.id ? "animate-spin" : ""
+                                }
+                              />
+                            </button>
+                            <button
+                              onClick={() => handleToggleActive(monitor)}
+                              title={monitor.is_active ? "Pause" : "Resume"}
+                              className="bg-transparent border border-(--border) rounded-[5px] px-2 py-1 text-(--text-muted) cursor-pointer flex items-center"
+                            >
+                              {monitor.is_active ? (
+                                <Pause size={13} />
+                              ) : (
+                                <Play size={13} />
+                              )}
+                            </button>
+                            <button
+                              onClick={() => handleDuplicate(monitor)}
+                              disabled={duplicatingId === monitor.id}
+                              title="Duplicate"
+                              className="bg-transparent border border-(--border) rounded-[5px] px-2 py-1 text-(--text-muted) cursor-pointer flex items-center"
+                            >
+                              <Copy size={13} />
+                            </button>
+                            <button
+                              onClick={() => setShowFormFor(monitor)}
+                              title="Edit"
+                              className="bg-transparent border border-(--border) rounded-[5px] px-2 py-1 text-(--text-muted) cursor-pointer flex items-center"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(monitor)}
+                              title="Delete"
+                              className="bg-transparent border border-(--border) rounded-[5px] px-2 py-1 text-(--error) cursor-pointer flex items-center"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
 
