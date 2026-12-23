@@ -30,6 +30,7 @@ https://zinalog.com/docs/getting-started
 - Rate limiting
 - Alerts (email, Slack, Telegram, Discord)
 - SQLite-based storage no external DB
+- Backup & restore to ZIP, for moving to another server
 
 ## Data Persistence
 
@@ -40,6 +41,14 @@ If you hit permission issues:
 ```bash
 sudo chown -R $USER:$USER data
 ```
+
+## Backup & Restore
+
+Admins can open **Administrative → Backup & Restore** to download a ZIP of the whole database (logs, issues, users, API keys, monitors, settings) and restore it on another installation. Restoring replaces all current data, saves a copy of the old database to `data/backups/`, and signs everyone out.
+
+- Saved credentials are encrypted with `ENCRYPTION_KEY`. Use the same key on the new server, or re-enter notification and monitor credentials after restoring.
+- A backup can only be restored on the same or a newer ZinaLog release.
+- The upload limit defaults to 512 MB. Set `BACKUP_MAX_UPLOAD_MB` when building to change it.
 
 ## Documentation
 
