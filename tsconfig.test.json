@@ -16,6 +16,7 @@
   "include": [
     "tests/**/*.ts",
     "lib/db.ts",
+    "lib/backup.ts",
     "lib/migrations.ts",
     "lib/fingerprint.ts",
     "lib/secret-crypto.ts",

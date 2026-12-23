@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "axios": "^1.19.0",
+    "fflate": "^0.8.4",
     "lucide-react": "^1.81.0",
     "next": "^16.2.4",
     "nodemailer": "^10.0.13",

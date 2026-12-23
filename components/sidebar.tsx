@@ -21,6 +21,7 @@ import {
   LogOut,
   ShieldCheck,
   Globe,
+  DatabaseBackup,
 } from "lucide-react";
 import { APP_VERSION_LABEL } from "@/lib/version";
 import type { SessionUser } from "@/lib/session-auth";
@@ -130,7 +131,14 @@ function NavLinks({
         ]
       : []),
     ...(canManageSettings
-      ? [{ href: "/dashboard/settings", label: "Settings", icon: Settings }]
+      ? [
+          {
+            href: "/dashboard/backup",
+            label: "Backup & Restore",
+            icon: DatabaseBackup,
+          },
+          { href: "/dashboard/settings", label: "Settings", icon: Settings },
+        ]
       : []),
   ];
 

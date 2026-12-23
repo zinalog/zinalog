@@ -19,8 +19,17 @@ const securityHeaders = [
   },
 ];
 
+// proxy.ts runs on every /api request, so Next buffers request bodies with a
+// 10 MB default cap. Backup restores upload the whole database, so raise it
+// to the restore limit (plus room for multipart framing).
+const backupMaxUploadMb =
+  Number.parseInt(process.env.BACKUP_MAX_UPLOAD_MB ?? "", 10) || 512;
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  experimental: {
+    proxyClientMaxBodySize: `${backupMaxUploadMb + 1}mb`,
+  },
   turbopack: {},
   images: {
     qualities: [75, 95],

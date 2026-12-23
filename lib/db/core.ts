@@ -11,6 +11,11 @@ export type { SqliteDatabase };
 const DB_PATH =
   process.env.DATABASE_PATH || path.join(process.cwd(), "data", "logs.db");
 
+/** Absolute path of the live SQLite database file. */
+export function getDatabasePath(): string {
+  return DB_PATH;
+}
+
 const dbDir = path.dirname(DB_PATH);
 if (!fs.existsSync(dbDir)) {
   fs.mkdirSync(dbDir, { recursive: true });
@@ -324,6 +329,20 @@ async function createDb(): Promise<SqliteDatabase> {
   await database.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
+  `);
+
+  await initializeDatabase(database);
+  return database;
+}
+
+// Brings a connection's schema up to date: base tables, legacy table
+// upgrades, pending migrations and default settings. Runs at startup and
+// again after a backup is restored into the live connection, since the
+// restored file may come from an older release.
+export async function initializeDatabase(
+  database: SqliteDatabase
+): Promise<void> {
+  await database.exec(`
 
     CREATE TABLE IF NOT EXISTS logs (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -469,8 +488,6 @@ async function createDb(): Promise<SqliteDatabase> {
   logBackfillPromise = backfillLogFingerprints(database).catch((error) => {
     console.error("[db] log fingerprint backfill failed", error);
   });
-
-  return database;
 }
 
 export function getDb(): Promise<SqliteDatabase> {
